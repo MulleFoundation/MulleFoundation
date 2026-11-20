@@ -67,6 +67,7 @@ static inline unsigned int   MulleFoundation_get_version_patch( void)
 
 #import <MulleFoundationBase/MulleFoundationBase.h>
 #import <MulleObjCArchiverFoundation/MulleObjCArchiverFoundation.h>
+#import <MulleObjCBundleFoundation/MulleObjCBundleFoundation.h>
 #import <MulleObjCCalendarFoundation/MulleObjCCalendarFoundation.h>
 #import <MulleObjCOSFoundation/MulleObjCOSFoundation.h>
 

@@ -1,5 +1,7 @@
       { @selector( MulleObjCDeps), @selector( MulleObjCArchiverFoundation) },
       { @selector( MulleObjCDeps), @selector( MulleObjCOSBaseFoundation) },
+      { @selector( MulleObjCDeps), @selector( MulleObjCBundleFoundation) },
+      { @selector( MulleObjCDeps), @selector( MulleObjCCalendarFoundation) },
 
 // platform specific Foundations
 #ifdef _WIN32
@@ -18,6 +20,7 @@
 #  endif
 # endif
 #endif
+      { @selector( MulleObjCDeps), @selector( MulleObjCOSFoundation) },
 
 // optionally include decimal foundation, when published
 //#ifdef __has_include

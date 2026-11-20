@@ -137,12 +137,19 @@ src/MulleObjCArchiverFoundation/NSKeyedArchiver.m
 src/MulleObjCArchiverFoundation/NSKeyedUnarchiver.m
 src/MulleObjCArchiverFoundation/NSObject+NSCoder.m
 src/MulleObjCArchiverFoundation/NSUnarchiver.m
+src/MulleObjCBundleFoundation/MulleBundle+Darwin.m
+src/MulleObjCBundleFoundation/MulleBundle+Linux.m
+src/MulleObjCBundleFoundation/MulleBundle+Posix.m
+src/MulleObjCBundleFoundation/MulleBundle.m
+src/MulleObjCBundleFoundation/MulleObjCBundleFoundation.m
+src/MulleObjCBundleFoundation/MulleZipArchive.c
 src/MulleObjCCalendarFoundation/_MulleGregorianCalendar.m
 src/MulleObjCCalendarFoundation/_MulleJulianCalendar.m
 src/MulleObjCCalendarFoundation/MulleObjCCalendarFoundation.m
 src/MulleObjCCalendarFoundation/NSCalendar+NSDate.m
 src/MulleObjCCalendarFoundation/NSCalendar.m
 src/MulleObjCCalendarFoundation/NSDateComponents.m
+src/MulleObjCOSBaseFoundation/MulleBundle+Data.m
 src/MulleObjCOSBaseFoundation/NSArray+OSBase-Private.m
 src/MulleObjCOSBaseFoundation/NSArray+OSBase.m
 src/MulleObjCOSBaseFoundation/NSBundle.m
@@ -178,6 +185,7 @@ src/MulleObjCOSFoundation/MulleObjCOSFoundation.m
 set( STAGE2_SOURCES
 src/MulleFoundation/MulleObjCDeps+MulleFoundation.m
 src/MulleObjCArchiverFoundation/MulleObjCDeps+MulleObjCArchiverFoundation.m
+src/MulleObjCBundleFoundation/MulleObjCDeps+MulleObjCBundleFoundation.m
 src/MulleObjCCalendarFoundation/MulleObjCDeps+MulleObjCCalendarFoundation.m
 src/MulleObjCOSBaseFoundation/MulleObjCDeps+MulleObjCOSBaseFoundation.m
 src/MulleObjCOSFoundation/MulleObjCDeps+MulleObjCOSFoundation.m
@@ -206,6 +214,7 @@ src/MulleObjCWindowsFoundation/NSTask+Windows.m
 src/MulleObjCWindowsFoundation/NSTimeZone+Windows.m
 src/MulleObjCWindowsFoundation/NSUserDefaults+Windows.m
 src/MulleObjCWindowsFoundation/_NSWindowsDateFormatter.m
+src/MulleObjCWindowsFoundation/mulle-windows-poll.m
 src/MulleObjCWindowsFoundation/mulle-windows-tm.c
 )
 

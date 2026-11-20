@@ -157,27 +157,39 @@
 }
 
 
+- (char *) _executablePathUTF8String
+{
+   NSString   *path;
+
+   path = [self _executablePath];
+   return( path ? (char *) [path fileSystemRepresentation] : NULL);
+}
+
+
 - (NSString *) _executablePath
 {
    NSFileManager   *fileManager;
+   NSString        *bundlePath;
 
-   mulle_fprintf( stderr, "DEBUG _executablePath: _path='%s', _executablePath.object='%s'\n", 
-                  _path ? [_path UTF8String] : "(nil)",
-                  _executablePath.object ? [_executablePath.object UTF8String] : "(nil)");
+   bundlePath = [self bundlePath];
+
+   mulle_fprintf( stderr, "DEBUG _executablePath: bundlePath='%s', _executablePathUTF8String='%s'\n",
+                  bundlePath ? [bundlePath UTF8String] : "(nil)",
+                  _executablePathUTF8String ? _executablePathUTF8String : "(nil)");
 
    // If we have an explicit executable path set, return it
-   if( _executablePath.object)
-      return( _executablePath.object);
+   if( _executablePathUTF8String)
+      return( [NSString stringWithUTF8String:_executablePathUTF8String]);
 
-   // Otherwise check if _path itself is executable
-   if( ! _path)
+   // Otherwise check if the bundle path itself is executable
+   if( ! bundlePath)
       return( nil);
 
    fileManager = [NSFileManager defaultManager];
-   if( [fileManager isExecutableFileAtPath:_path])
+   if( [fileManager isExecutableFileAtPath:bundlePath])
    {
-      mulle_fprintf( stderr, "DEBUG _executablePath: _path is executable, returning it\n");
-      return( _path);
+      mulle_fprintf( stderr, "DEBUG _executablePath: bundlePath is executable, returning it\n");
+      return( bundlePath);
    }
    
    mulle_fprintf( stderr, "DEBUG _executablePath: NOT executable, returning nil\n");

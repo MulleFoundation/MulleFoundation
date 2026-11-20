@@ -131,6 +131,7 @@ NSString  *NSInvalidArchiveOperationException = @"NSInvalidArchiveOperationExcep
    size_t         startData;
    size_t         startObject;
    size_t         startSelector;
+   size_t         len;
    unsigned int   i, curr;
    unsigned int   start;
 
@@ -189,8 +190,12 @@ NSString  *NSInvalidArchiveOperationException = @"NSInvalidArchiveOperationExcep
                   format:@"could not archive object %p", rootObject];
 
    if( _copyTo)
-      [_copyTo replaceBytesInRange:NSRangeMake( 0, mulle_buffer_get_length( &_buffer))
+   {
+      len = mulle_buffer_get_length( &_buffer);
+      [_copyTo setLength:len];
+      [_copyTo replaceBytesInRange:NSRangeMake( 0, len)
                          withBytes:mulle_buffer_get_bytes( &_buffer)];
+   }
 }
 
 
@@ -497,13 +502,17 @@ NSString  *NSInvalidArchiveOperationException = @"NSInvalidArchiveOperationExcep
          while( *s++ != '='); // we assume the encoding is friendly
 
          next     = s;
+         max_type = s;
          max_size = 0;
          while( *next != _C_UNION_E)
          {
-            next = NSGetSizeAndAlignment( next, &size, NULL);
-            if( size >= max_size)
+            char   *member;
+
+            member = next;
+            next   = NSGetSizeAndAlignment( next, &size, NULL);
+            if( size > max_size)
             {
-               max_type = next;
+               max_type = member;
                max_size = size;
             }
          }

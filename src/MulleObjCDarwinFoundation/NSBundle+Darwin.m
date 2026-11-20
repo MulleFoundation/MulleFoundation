@@ -100,7 +100,7 @@ static NSString   *contentsPath( NSBundle *self)
 {
    NSString   *path;
 
-   // now _path will have changed
+   // bundlePath is derived from the inherited pathUTF8String
    // here on OS X a bundle is
    path = [self bundlePath];
    path = [path stringByAppendingPathComponent:@"Contents"];
@@ -112,7 +112,7 @@ static NSString   *contentsResourcesPath( NSBundle *self)
 {
    NSString   *path;
 
-   // now _path will have changed
+   // bundlePath is derived from the inherited pathUTF8String
    // here on OS X a bundle is
    path = contentsPath( self);
    path = [path stringByAppendingPathComponent:@"Resources"];
@@ -125,7 +125,7 @@ static NSString   *resourcesPath( NSBundle *self)
 {
    NSString   *path;
 
-   // now _path will have changed
+   // bundlePath is derived from the inherited pathUTF8String
    // here on OS X a bundle is
    path = [self bundlePath];
    path = [path stringByAppendingPathComponent:@"Resources"];
@@ -242,9 +242,10 @@ static BOOL   hasContents( NSBundle *self)
    //
    // Can only do this, if we have an _exectutablePath.
    // If we are a regular bundle, this might not be determined so
-   // just check ivar (see _executablePath below)
+   // just check the inherited ivar (see _executablePath below)
    //
-   if( [[_executablePath.object pathExtension] isEqualToString:@"dylib"])
+   if( _executablePathUTF8String
+       && [[[NSString stringWithUTF8String:_executablePathUTF8String] pathExtension] isEqualToString:@"dylib"])
       return( [self _posixResourcePath]);
 
    // else stay in bundlePath
@@ -279,7 +280,7 @@ static BOOL   hasContents( NSBundle *self)
    // we skip this.
    //
    exe = nil;
-   if( ! _executablePath.object)
+   if( ! _executablePathUTF8String)
       exe = [[self infoDictionary] objectForKey:@"NSExecutable"];
 
    if( ! exe)
@@ -290,7 +291,7 @@ static BOOL   hasContents( NSBundle *self)
       if( [[filename pathExtension] isEqualToString:@"dylib"])
       {
          // it's a dylib, so use as is
-         return( _path);
+         return( [self bundlePath]);
       }
 
       // otherwise assume layout struture

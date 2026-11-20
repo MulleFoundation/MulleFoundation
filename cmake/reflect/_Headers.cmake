@@ -17,6 +17,7 @@ src/MulleObjCFreeBSDFoundation
 src/MulleObjCLinuxFoundation
 src/MulleObjCPosixFoundation
 src/MulleObjCArchiverFoundation
+src/MulleObjCBundleFoundation
 src/MulleObjCCalendarFoundation
 src/MulleObjCOSBaseFoundation
 src/MulleFoundation
@@ -122,6 +123,8 @@ src/MulleObjCPosixFoundation/tzfile.h
 set( PRIVATE_GENERATED_HEADERS
 src/MulleObjCArchiverFoundation/_MulleObjCArchiverFoundation-import-private.h
 src/MulleObjCArchiverFoundation/_MulleObjCArchiverFoundation-include-private.h
+src/MulleObjCBundleFoundation/_MulleObjCBundleFoundation-import-private.h
+src/MulleObjCBundleFoundation/_MulleObjCBundleFoundation-include-private.h
 src/MulleObjCCalendarFoundation/_MulleObjCCalendarFoundation-import-private.h
 src/MulleObjCCalendarFoundation/_MulleObjCCalendarFoundation-include-private.h
 src/MulleObjCOSBaseFoundation/_MulleObjCOSBaseFoundation-import-private.h
@@ -134,6 +137,8 @@ src/MulleObjCOSBaseFoundation/_MulleObjCOSBaseFoundation-include-private.h
 set( PRIVATE_GENERIC_HEADERS
 src/MulleObjCArchiverFoundation/import-private.h
 src/MulleObjCArchiverFoundation/include-private.h
+src/MulleObjCBundleFoundation/import-private.h
+src/MulleObjCBundleFoundation/include-private.h
 src/MulleObjCCalendarFoundation/import-private.h
 src/MulleObjCOSBaseFoundation/import-private.h
 src/MulleObjCOSBaseFoundation/include-private.h
@@ -146,6 +151,7 @@ set( PRIVATE_HEADERS
 src/MulleFoundation/mulle-foundation-setup-private.h
 src/MulleFoundation/mulle-foundation-startup-private.inc
 src/MulleObjCArchiverFoundation/MulleObjCArchiver-Private.h
+src/MulleObjCBundleFoundation/MulleBundle-Private.h
 src/MulleObjCOSBaseFoundation/NSArray+OSBase-Private.h
 src/MulleObjCOSBaseFoundation/NSBundle-Private.h
 src/MulleObjCOSBaseFoundation/NSDate+OSBase-Private.h
@@ -164,6 +170,10 @@ set( PUBLIC_GENERATED_HEADERS
 src/MulleObjCArchiverFoundation/_MulleObjCArchiverFoundation-export.h
 src/MulleObjCArchiverFoundation/_MulleObjCArchiverFoundation-import.h
 src/MulleObjCArchiverFoundation/_MulleObjCArchiverFoundation-include.h
+src/MulleObjCBundleFoundation/_MulleObjCBundleFoundation-export.h
+src/MulleObjCBundleFoundation/_MulleObjCBundleFoundation-import.h
+src/MulleObjCBundleFoundation/_MulleObjCBundleFoundation-include.h
+src/MulleObjCBundleFoundation/_MulleObjCBundleFoundation-provide.h
 src/MulleObjCCalendarFoundation/_MulleObjCCalendarFoundation-export.h
 src/MulleObjCCalendarFoundation/_MulleObjCCalendarFoundation-import.h
 src/MulleObjCCalendarFoundation/_MulleObjCCalendarFoundation-include.h
@@ -181,6 +191,8 @@ src/MulleObjCOSFoundation/_MulleObjCOSFoundation-import.h
 set( PUBLIC_GENERIC_HEADERS
 src/MulleObjCArchiverFoundation/import.h
 src/MulleObjCArchiverFoundation/include.h
+src/MulleObjCBundleFoundation/import.h
+src/MulleObjCBundleFoundation/include.h
 src/MulleObjCCalendarFoundation/import.h
 src/MulleObjCOSBaseFoundation/import.h
 src/MulleObjCOSBaseFoundation/include.h
@@ -207,6 +219,10 @@ src/MulleObjCArchiverFoundation/NSKeyedUnarchiver.h
 src/MulleObjCArchiverFoundation/NSObject+NSCoder.h
 src/MulleObjCArchiverFoundation/NSUnarchiver.h
 src/MulleObjCArchiverFoundation/mulle-buffer-archiver.h
+src/MulleObjCBundleFoundation/MulleBundle.h
+src/MulleObjCBundleFoundation/MulleObjCBundleFoundation.h
+src/MulleObjCBundleFoundation/MulleObjCDeps+MulleObjCBundleFoundation.h
+src/MulleObjCBundleFoundation/MulleZipArchive.h
 src/MulleObjCCalendarFoundation/_MulleGregorianCalendar.h
 src/MulleObjCCalendarFoundation/_MulleJulianCalendar.h
 src/MulleObjCCalendarFoundation/MulleObjCCalendarFoundation.h
@@ -214,6 +230,7 @@ src/MulleObjCCalendarFoundation/MulleObjCDeps+MulleObjCCalendarFoundation.h
 src/MulleObjCCalendarFoundation/NSCalendar+NSDate.h
 src/MulleObjCCalendarFoundation/NSCalendar.h
 src/MulleObjCCalendarFoundation/NSDateComponents.h
+src/MulleObjCOSBaseFoundation/MulleBundle+Data.h
 src/MulleObjCOSBaseFoundation/MulleObjCOSBaseFoundation.h
 src/MulleObjCOSBaseFoundation/NSArray+OSBase.h
 src/MulleObjCOSBaseFoundation/NSBundle.h
@@ -266,6 +283,7 @@ src/MulleObjCWindowsFoundation/import.h
 src/MulleObjCWindowsFoundation/import-private.h
 src/MulleObjCWindowsFoundation/include.h
 src/MulleObjCWindowsFoundation/include-private.h
+src/MulleObjCWindowsFoundation/mulle-windows-poll.h
 src/MulleObjCWindowsFoundation/mulle-windows-tm.h
 )
 

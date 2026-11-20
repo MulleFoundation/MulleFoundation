@@ -185,7 +185,8 @@
 {
    BOOL   value;
 
-   [self _decodeValueOfObjCType:@encode( signed char)
+   value = NO;
+   [self _decodeValueOfObjCType:@encode( BOOL)
                              at:&value
                             key:key];
    return( value);

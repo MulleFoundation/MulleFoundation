@@ -52,14 +52,43 @@
 #pragma clang diagnostic ignored "-Wint-to-void-pointer-cast"
 
 
+// per object completion state, keyed by the object table index
+enum
+{
+   MulleObjCUnarchiverStateClassCluster = 0x10,
+   MulleObjCUnarchiverStateInitializing = 0x1,
+   MulleObjCUnarchiverStateInitialized  = 0x2,
+   MulleObjCUnarchiverStateDecoding     = 0x4,
+   MulleObjCUnarchiverStateDecoded      = 0x8
+};
+
+
 @implementation MulleObjCUnarchiver
 
 + (id) unarchiveObjectWithData:(NSData *) data
 {
    MulleObjCUnarchiver   *unarchiver;
 
-   unarchiver = [[[self alloc] initForReadingWithData:data] autorelease];
+   unarchiver = [[[(id) self alloc] initForReadingWithData:data] autorelease];
    return( [unarchiver decodeObject]);
+}
+
+
+- (void) mulleSetSharesDecodedData:(BOOL) flag
+{
+   _sharesDecodedData = flag;
+}
+
+
+- (BOOL) mulleSharesDecodedData
+{
+   return( _sharesDecodedData);
+}
+
+
+- (NSData *) mulleArchiveData
+{
+   return( _data);
 }
 
 
@@ -78,6 +107,67 @@
       return( nil);
 
    return( [NSString stringWithUTF8String:s]);
+}
+
+
+//
+// class level substitutions, as on Apple. The mapping is stored in a class
+// property, so the runtime allocates the storage and activates the per-class
+// classproperty lock. All access goes through the canonical MulleObjCUnarchiver
+// class so that subclasses (NSUnarchiver, NSKeyedUnarchiver) share one mapping.
+//
++ (void) decodeClassName:(NSString *) archiveName
+             asClassName:(NSString *) runtimeName
+{
+   NSMapTable   *table;
+
+   if( ! [runtimeName length] || ! [archiveName length])
+      [NSException raise:NSInvalidArgumentException
+                  format:@"empty class name"];
+
+   [MulleObjCUnarchiver lock];
+
+   table = [MulleObjCUnarchiver globalClassNameSubstitutions];
+   if( ! table)
+   {
+      table = MulleObjCMapTableCreate( mulle_container_keycallback_copied_cstring,
+                                       mulle_container_valuecallback_copied_cstring,
+                                       16);
+      [MulleObjCUnarchiver setGlobalClassNameSubstitutions:table];
+   }
+   NSMapInsert( table, [archiveName UTF8String], [runtimeName UTF8String]);
+
+   [MulleObjCUnarchiver unlock];
+}
+
+
++ (NSString *) classNameDecodedForArchiveClassName:(NSString *) archiveName
+{
+   NSMapTable   *table;
+   char         *s;
+
+   [MulleObjCUnarchiver lock];
+   table = [MulleObjCUnarchiver globalClassNameSubstitutions];
+   s     = table ? NSMapGet( table, [archiveName UTF8String]) : NULL;
+   [MulleObjCUnarchiver unlock];
+
+   if( ! s)
+      return( nil);
+
+   return( [NSString stringWithUTF8String:s]);
+}
+
+
++ (void) deinitialize
+{
+   NSMapTable   *table;
+
+   table = [MulleObjCUnarchiver globalClassNameSubstitutions];
+   if( table)
+   {
+      [MulleObjCUnarchiver setGlobalClassNameSubstitutions:NULL];
+      MulleObjCMapTableFree( table);
+   }
 }
 
 
@@ -143,6 +233,15 @@ static int   check_header_8( struct mulle_buffer *buffer, char *expect)
 
       name = blob->_storage;
       substitution = NSMapGet( _classNameSubstitutions, name);
+      if( ! substitution)
+      {
+         NSMapTable   *table;
+
+         [MulleObjCUnarchiver lock];
+         table        = [MulleObjCUnarchiver globalClassNameSubstitutions];
+         substitution = table ? NSMapGet( table, name) : NULL;
+         [MulleObjCUnarchiver unlock];
+      }
       if( substitution)
          name = substitution;
 
@@ -200,13 +299,138 @@ static int   check_header_8( struct mulle_buffer *buffer, char *expect)
 }
 
 
+static inline void
+   setObjectState( NSMapTable *states, void *key, void *state)
+{
+   NSMapRemove( states, key);
+   NSMapInsert( states, key, state);
+}
+
+
+#pragma mark - object completion
+//
+// Objects are brought to a complete state (initialized and, for class
+// clusters, decoded) lazily, on first reference. This guarantees that an
+// object returned by -decodeObject is always usable, even when it is read
+// from within another object's -initWithCoder:/-decodeWithCoder:.
+//
+// Pass 1 (-_initObjects) still initializes every class cluster up front, so
+// object identities (substitution) are fixed before any reference is
+// captured. The remaining initialization and all decoding happens through
+// _completeObjectAtIndex:, which recurses through references.
+//
+
+- (id) _initializeObjectAtIndex:(unsigned int) obj_index
+{
+   id         obj;
+   id         inited;
+   intptr_t   state;
+   size_t     memo;
+   size_t     offset;
+
+   state = (intptr_t) NSMapGet( _states, (void *) obj_index);
+
+   obj    = (id) NSMapGet( _objects, (void *) obj_index);
+   offset = (size_t) NSMapGet( _offsets, (void *) obj_index);
+
+   setObjectState( _states, (void *) obj_index,
+                (void *) (state | MulleObjCUnarchiverStateInitializing));
+
+   memo = mulle_buffer_get_seek( &_buffer);
+   if( ! offset || mulle_buffer_set_seek( &_buffer, offset, MULLE_BUFFER_SEEK_SET))
+      [NSException raise:NSInconsistentArchiveException
+                  format:@"archive damaged"];
+
+   inited = [self _initObject:obj];
+
+   mulle_buffer_set_seek( &_buffer, memo, MULLE_BUFFER_SEEK_SET);
+
+   // obj may very well be dead here
+   if( ! inited)
+      [NSException raise:NSInconsistentArchiveException
+                  format:@"%@ returned nil from initWithCoder:", [obj class]];
+
+   if( inited != obj)
+   {
+      if( ! (state & MulleObjCUnarchiverStateClassCluster))
+         [NSException raise:NSInconsistentArchiveException
+                     format:@"%@ must implement -decodeWithCoder: if it wants "
+                             "to return a different object than self", [obj class]];
+
+      NSMapRemove( _objects, (void *) obj_index);
+      NSMapInsert( _objects, (void *) obj_index, inited);
+      obj = inited;
+   }
+
+   state = (intptr_t) NSMapGet( _states, (void *) obj_index);
+   state = (state | MulleObjCUnarchiverStateInitialized) & ~MulleObjCUnarchiverStateInitializing;
+   setObjectState( _states, (void *) obj_index, (void *) state);
+   return( obj);
+}
+
+
+- (void) _decodeObjectAtIndex:(unsigned int) obj_index
+{
+   id         obj;
+   size_t     memo;
+   size_t     offset;
+   intptr_t   state;
+
+   obj    = (id) NSMapGet( _objects, (void *) obj_index);
+   offset = (size_t) NSMapGet( _offsets, (void *) obj_index);
+
+   state = (intptr_t) NSMapGet( _states, (void *) obj_index);
+   setObjectState( _states, (void *) obj_index,
+                (void *) (state | MulleObjCUnarchiverStateDecoding));
+
+   memo = mulle_buffer_get_seek( &_buffer);
+   if( ! offset || mulle_buffer_set_seek( &_buffer, offset, MULLE_BUFFER_SEEK_SET))
+      [NSException raise:NSInconsistentArchiveException
+                  format:@"archive damaged"];
+
+   [obj decodeWithCoder:self];
+
+   mulle_buffer_set_seek( &_buffer, memo, MULLE_BUFFER_SEEK_SET);
+
+   state = (intptr_t) NSMapGet( _states, (void *) obj_index);
+   state = (state | MulleObjCUnarchiverStateDecoded) & ~MulleObjCUnarchiverStateDecoding;
+   setObjectState( _states, (void *) obj_index, (void *) state);
+}
+
+
+- (id) _completeObjectAtIndex:(unsigned int) obj_index
+{
+   intptr_t   state;
+
+   state = (intptr_t) NSMapGet( _states, (void *) obj_index);
+
+   //
+   // an object that is currently being initialized or decoded is returned as
+   // is. this is how cycles and self references get resolved.
+   //
+   if( state & (MulleObjCUnarchiverStateInitializing |
+                MulleObjCUnarchiverStateDecoding))
+      return( (id) NSMapGet( _objects, (void *) obj_index));
+
+   if( ! (state & MulleObjCUnarchiverStateInitialized))
+   {
+      (void) [self _initializeObjectAtIndex:obj_index];
+      state = (intptr_t) NSMapGet( _states, (void *) obj_index);
+   }
+
+   if( (state & MulleObjCUnarchiverStateClassCluster) &&
+       ! (state & MulleObjCUnarchiverStateDecoded))
+      [self _decodeObjectAtIndex:obj_index];
+
+   return( (id) NSMapGet( _objects, (void *) obj_index));
+}
+
+
 - (void) _initObjects
 {
-   id                          inited;
    id                          obj;
    NSMapEnumerator             rover;
    size_t                      memo;
-   size_t                      offset;
    struct mulle_allocator      *allocator;
    struct mulle_pointerarray   regular;
    void                        *obj_index;
@@ -223,7 +447,11 @@ static int   check_header_8( struct mulle_buffer *buffer, char *expect)
    {
       assert( obj_index);
       if( [obj respondsToSelector:@selector( decodeWithCoder:)])
+      {
+         setObjectState( _states, (void *) obj_index,
+                      (void *) (intptr_t) MulleObjCUnarchiverStateClassCluster);
          _mulle_pointerarray_add( &_classcluster, (void *) obj_index);
+      }
       else
          _mulle_pointerarray_add( &regular, (void *) obj_index);
    }
@@ -238,59 +466,20 @@ static int   check_header_8( struct mulle_buffer *buffer, char *expect)
    _initClassCluster = YES;
 
    mulle_pointerarray_for( &_classcluster, obj_index)
-   {
-      offset = (size_t) NSMapGet( _offsets, obj_index);
-
-      if( ! offset || mulle_buffer_set_seek( &_buffer, offset, MULLE_BUFFER_SEEK_SET))
-         [NSException raise:NSInconsistentArchiveException
-                     format:@"archive damaged"];
-
-      obj    = (id) NSMapGet( _objects, obj_index);
-      inited = [self _initObject:obj];
-      // obj may very well be dead here
-      if( ! inited)
-         [NSException raise:NSInconsistentArchiveException
-                     format:@"%@ returned nil from initWithCoder:", [obj class]];
-
-      if( inited != obj)
-      {
-         NSMapRemove( _objects, obj_index);
-         NSMapInsert( _objects, obj_index, inited);
-      }
-   }
+      [self _initializeObjectAtIndex:(unsigned int) (uintptr_t) obj_index];
 
    _initClassCluster = NO;
 
-   /* do regular objects, that must not change self */
-   mulle_pointerarray_for( &regular, obj_index)
-   {
-      offset = (size_t) NSMapGet( _offsets, obj_index);
-
-      if( ! offset || mulle_buffer_set_seek( &_buffer, offset, MULLE_BUFFER_SEEK_SET))
-         [NSException raise:NSInconsistentArchiveException
-                     format:@"archive damaged"];
-
-      obj    = (id) NSMapGet( _objects, obj_index);
-      inited = [self _initObject:obj];
-
-      if( inited != obj)
-         [NSException raise:NSInconsistentArchiveException
-                     format:@"%@ must implement -decodeWithCoder: if it wants "
-                             "to return a different object than self", [obj class]];
-   }
-
-   /* now call decodeWithCoder: on classclusters */
+   //
+   // now complete everything. regular objects get initialized, class clusters
+   // (already initialized above) get decoded. References encountered while
+   // doing so are completed on demand.
+   //
    mulle_pointerarray_for( &_classcluster, obj_index)
-   {
-      offset = (size_t) NSMapGet( _offsets, obj_index);
+      (void) [self _completeObjectAtIndex:(unsigned int) (uintptr_t) obj_index];
 
-      if( ! offset || mulle_buffer_set_seek( &_buffer, offset, MULLE_BUFFER_SEEK_SET))
-         [NSException raise:NSInconsistentArchiveException
-                     format:@"archive damaged"];
-
-      obj = (id) NSMapGet( _objects, obj_index);
-      [obj decodeWithCoder:self];
-   }
+   mulle_pointerarray_for( &regular, obj_index)
+      (void) [self _completeObjectAtIndex:(unsigned int) (uintptr_t) obj_index];
 
    mulle_pointerarray_done( &regular);
    mulle_pointerarray_done( &_classcluster);
@@ -302,7 +491,6 @@ static int   check_header_8( struct mulle_buffer *buffer, char *expect)
 - (BOOL) _nextSelectorTable
 {
    mulle_objc_methodid_t   sel;
-   size_t                  len;
    struct blob             *blob;
    unsigned int            i, n;
    unsigned int            sel_index;
@@ -313,10 +501,7 @@ static int   check_header_8( struct mulle_buffer *buffer, char *expect)
    n = (unsigned int) mulle_buffer_next_integer( &_buffer);
    for( i = 0; i < n; i++)
    {
-      len = mulle_buffer_next_integer( &_buffer);
-      if( ! len)
-         return( NO);
-
+      // the selector name is stored as a blob reference (one integer)
       sel_index = (unsigned int) mulle_buffer_next_integer( &_buffer);
 
       blob = NSMapGet( _blobs, (void *) sel_index);
@@ -385,9 +570,7 @@ static int   check_header_8( struct mulle_buffer *buffer, char *expect)
 - (BOOL) _startDecode
 {
    size_t   startData;
-   size_t   startClass;
    size_t   startSelector;
-   size_t   startObject;
    size_t   startBlob;
 
    [self _readHeader];
@@ -399,14 +582,14 @@ static int   check_header_8( struct mulle_buffer *buffer, char *expect)
       return( NO);
 
    startData     = mulle_buffer_next_long_long( &_buffer);
-   startObject   = mulle_buffer_next_long_long( &_buffer);
-   startClass    = mulle_buffer_next_long_long( &_buffer);
+   _startObject  = mulle_buffer_next_long_long( &_buffer);
+   _startClass   = mulle_buffer_next_long_long( &_buffer);
    startSelector = mulle_buffer_next_long_long( &_buffer);
    startBlob     = mulle_buffer_next_long_long( &_buffer);
 
-   if( startClass < startObject)
+   if( _startClass < _startObject)
       return( NO);
-   if( startSelector < startClass)
+   if( startSelector < _startClass)
       return( NO);
    if( startBlob < startSelector)
       return( NO);
@@ -419,16 +602,37 @@ static int   check_header_8( struct mulle_buffer *buffer, char *expect)
    if( ! [self _nextSelectorTable])
       return( NO);
 
-   mulle_buffer_set_seek( &_buffer, startClass, MULLE_BUFFER_SEEK_SET);
-   if( ! [self _nextClassTable])
-      return( NO);
-
-   mulle_buffer_set_seek( &_buffer, startObject, MULLE_BUFFER_SEEK_SET);
-   if( ! [self _nextObjectTable])
-      return( NO);
-
+   //
+   // the class and object tables are not parsed here, but delayed until the
+   // first -decodeObject. This gives the user a chance to set up class name
+   // substitutions (-decodeClassName:asClassName:) after -init that must be
+   // honoured when the classes are resolved.
+   //
    mulle_buffer_set_seek( &_buffer, startData, MULLE_BUFFER_SEEK_SET);
    return( check_header_8( &_buffer, "**dta**"));
+}
+
+
+- (BOOL) _parseObjectTables
+{
+   size_t   memo;
+   BOOL     ok;
+
+   memo = mulle_buffer_get_seek( &_buffer);
+   ok   = YES;
+
+   mulle_buffer_set_seek( &_buffer, _startClass, MULLE_BUFFER_SEEK_SET);
+   if( ! [self _nextClassTable])
+      ok = NO;
+   else
+   {
+      mulle_buffer_set_seek( &_buffer, _startObject, MULLE_BUFFER_SEEK_SET);
+      if( ! [self _nextObjectTable])
+         ok = NO;
+   }
+
+   mulle_buffer_set_seek( &_buffer, memo, MULLE_BUFFER_SEEK_SET);
+   return( ok);
 }
 
 
@@ -444,6 +648,10 @@ static int   check_header_8( struct mulle_buffer *buffer, char *expect)
                                                 16,
                                                 allocator);
    _offsets   = MulleObjCMapTableCreateWithAllocator( NSIntegerMapKeyCallBacks,
+                                                mulle_container_valuecallback_intptr,
+                                                16,
+                                                allocator);
+   _states    = MulleObjCMapTableCreateWithAllocator( NSIntegerMapKeyCallBacks,
                                                 mulle_container_valuecallback_intptr,
                                                 16,
                                                 allocator);
@@ -502,6 +710,7 @@ static int   check_header_8( struct mulle_buffer *buffer, char *expect)
    NSFreeMapTable( _selectors);
    NSFreeMapTable( _classes);
    NSFreeMapTable( _offsets);
+   NSFreeMapTable( _states);
 
    mulle_buffer_done( &_buffer);
    [super dealloc];
@@ -554,6 +763,9 @@ static int   check_header_8( struct mulle_buffer *buffer, char *expect)
    if( ! _inited)
    {
       _inited = YES;
+      if( ! [self _parseObjectTables])
+         [NSException raise:NSInconsistentArchiveException
+                     format:@"archive damaged"];
       [self _initObjects];
    }
 
@@ -566,9 +778,18 @@ static int   check_header_8( struct mulle_buffer *buffer, char *expect)
       [NSException raise:NSInconsistentArchiveException
                   format:@"archive damaged at object #%ld", (long) obj_index];
 
-   assert( (! _initClassCluster || ! mulle_pointerarray_member( &_classcluster, obj))
-            && "classcluster is deserializing objects in initWithCoder: "
-              "instead of decodeWithCoder:");
+   //
+   // during pass 1 identities are still being fixed, so completion is not
+   // allowed yet (and a class cluster referencing objects in -initWithCoder:
+   // is a bug)
+   //
+   if( _initClassCluster)
+      assert( ! mulle_pointerarray_member( &_classcluster,
+                                           (void *) (uintptr_t) obj_index)
+              && "classcluster is deserializing objects in initWithCoder: "
+                "instead of decodeWithCoder:");
+   else
+      obj = [self _completeObjectAtIndex:obj_index];
 
    // now substitute here (I guess)
    replacement = NSMapGet( _objectSubstitutions, obj);
@@ -710,22 +931,24 @@ static int   check_header_8( struct mulle_buffer *buffer, char *expect)
       //
       // we are dealing with something that looks like this
       // [2{test={MulleObjCRange=QQ}{?=b1}*[16c]}]
-      // we parse the integer behind the '['
+      // we parse the integer behind the '[' and then s points at the
+      // item type, which is what has to be decoded repeatedly
       //
       assert( *s >= '0' && *s <= '9');
 
       for(;;)
       {
-         c    = *s++;
+         c = *s;
          if( c < '0' || c > '9')
             break;
          n  = n * 10;
-         n += *s++ - '0';
+         n += c - '0';
+         ++s;
       }
 
       n = (size_t) mulle_buffer_next_integer( &_buffer);
       for( i = 0; i < n; i++)
-         p = [self _decodeValueOfObjCType:type
+         p = [self _decodeValueOfObjCType:s
                                        at:p];
       return( p);
    }
@@ -764,14 +987,17 @@ static int   check_header_8( struct mulle_buffer *buffer, char *expect)
 
       next     = s;
       max_size = 0;
-      max_type = NULL;
+      max_type = s;
 
       while( *next != _C_UNION_E)
       {
-         next = NSGetSizeAndAlignment( next, &size, NULL);
-         if( size >= max_size)
+         char   *member;
+
+         member = next;
+         next   = NSGetSizeAndAlignment( next, &size, NULL);
+         if( size > max_size)
          {
-            max_type = next;
+            max_type = member;
             max_size = size;
          }
       }

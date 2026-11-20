@@ -46,6 +46,7 @@ NSString  *NSInconsistentArchiveException;
 
    NSMapTable            *_objects;
    NSMapTable            *_offsets;
+   NSMapTable            *_states;
    NSMapTable            *_classes;
    NSMapTable            *_selectors;
    NSMapTable            *_blobs;
@@ -57,9 +58,20 @@ NSString  *NSInconsistentArchiveException;
 
    NSData                *_data;
    NSUInteger            _decoded;
+   size_t                _startClass;
+   size_t                _startObject;
    BOOL                  _initClassCluster;
    BOOL                  _inited;
+   BOOL                  _sharesDecodedData;
 }
+
+//
+// shared, thread-safe registry of class name substitutions (the storage and
+// the classproperty lock are allocated by the runtime, see
+// MulleObjC/howto/coder/class-properties.md). Always access it through
+// MulleObjCUnarchiver so that all subclasses share one mapping.
+//
+@property (class, assign) NSMapTable   *globalClassNameSubstitutions;
 
 - (instancetype) initForReadingWithData:(NSData *)data;
 
@@ -67,10 +79,19 @@ NSString  *NSInconsistentArchiveException;
 
 + (id) unarchiveObjectWithData:(NSData *) data;
 
+- (void) mulleSetSharesDecodedData:(BOOL) flag;
+- (BOOL) mulleSharesDecodedData;
+- (NSData *) mulleArchiveData;
+
 - (void) decodeClassName:(NSString *) inArchiveName
              asClassName:(NSString *) trueName;
 
 - (NSString *) classNameDecodedForArchiveClassName:(NSString *) inArchiveName;
+
++ (void) decodeClassName:(NSString *) inArchiveName
+             asClassName:(NSString *) trueName;
+
++ (NSString *) classNameDecodedForArchiveClassName:(NSString *) inArchiveName;
 
 - (void) replaceObject:(id) object
             withObject:(id) newObject;
