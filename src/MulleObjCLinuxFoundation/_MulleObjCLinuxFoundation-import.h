@@ -13,7 +13,7 @@
 
 // To remove the following dependency (headers and library) completely:
 //   `mulle-sde dependency remove MulleObjCPosixFoundation`
-// (Use 4195D9CF-6A52-463E-9567-5A6D641F4E71 instead of MulleObjCPosixFoundation, if there are duplicate entries)
+// (Use 722026A8-7F58-475F-880E-AAF5A94655DA instead of MulleObjCPosixFoundation, if there are duplicate entries)
 //
 // You can tweak the following #import with these commands:
 //    remove #import      : `mulle-sde dependency mark MulleObjCPosixFoundation no-header`

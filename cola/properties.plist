@@ -25,6 +25,14 @@
    amalgamated =
    (
       {
+         description="🧳 Find resources, load libraries, read embedded zip assets";
+         domain="clib";
+         name="src/MulleObjCBundleFoundation";
+         repo="MulleObjCBundleFoundation@*";
+         url="https://github.com/MulleFoundation/MulleObjCBundleFoundation@*";
+         user="MulleFoundation";
+      },
+      {
          domain="clib";
          name="src/MulleObjCOSBaseFoundation";
          repo="MulleObjCOSBaseFoundation@*";

@@ -46,6 +46,7 @@ Then edit `MulleFoundationBase.h` and add the envelope header to the others.
 |----------------------------------------------|-----------------------
 | [MulleObjCArchiverFoundation](https://github.com/MulleFoundation/MulleObjCArchiverFoundation) | 🚪 NSCoding classes like NSArchiver/NSUnarchiver
 | [MulleObjCBSDFoundation](https://github.com/MulleFoundation/MulleObjCBSDFoundation) | 
+| [MulleObjCBundleFoundation](https://github.com/MulleFoundation/MulleObjCBundleFoundation) | 🧳 Find resources, load libraries, read embedded zip assets
 | [MulleObjCCalendarFoundation](https://github.com/MulleFoundation/MulleObjCCalendarFoundation) | 📆 Calendar class NSCalendar
 | [MulleObjCDarwinFoundation](https://github.com/MulleFoundation/MulleObjCDarwinFoundation) | 
 | [MulleObjCFreeBSDFoundation](https://github.com/MulleFoundation/MulleObjCFreeBSDFoundation) | 
@@ -65,7 +66,7 @@ specifically do not want to link against `MulleFoundation`.**
 
 ### Add as an individual component
 
-Use [mulle-sde](//github.com/mulle-sde) to add MulleFoundation to your project:
+Use [mulle-sde](https://mulle-sde.github.io/) to add MulleFoundation to your project:
 
 ``` sh
 mulle-sde add github:MulleFoundation/MulleFoundation
@@ -74,7 +75,7 @@ mulle-sde add github:MulleFoundation/MulleFoundation
 
 ## Install
 
-Use [mulle-sde](//github.com/mulle-sde) to build and install MulleFoundation and all dependencies:
+Use [mulle-sde](https://mulle-sde.github.io/) to build and install MulleFoundation and all dependencies:
 
 ``` sh
 mulle-sde install --prefix /usr/local \

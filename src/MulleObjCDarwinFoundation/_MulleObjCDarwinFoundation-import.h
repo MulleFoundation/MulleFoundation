@@ -11,20 +11,7 @@
  *
  */
 
-// To remove the following dependency (headers and library) completely:
-//   `mulle-sde dependency remove MulleObjCPosixFoundation`
-// (Use 58045698-A81A-483C-B231-5A6175B93D3E instead of MulleObjCPosixFoundation, if there are duplicate entries)
-//
-// You can tweak the following #import with these commands:
-//    remove #import      : `mulle-sde dependency mark MulleObjCPosixFoundation no-header`
-//    rename              : `mulle-sde dependency|library set MulleObjCPosixFoundation include whatever.h`
-//    reorder             : `mulle-sde dependency move MulleObjCPosixFoundation <up|down>`
-//    toggle objc         : `mulle-sde dependency mark MulleObjCPosixFoundation [no-]import`
-//    toggle public       : `mulle-sde dependency mark MulleObjCPosixFoundation [no-]public`
-//    toggle optional     : `mulle-sde dependency mark MulleObjCPosixFoundation [no-]require`
-//    remove for platform : `mulle-sde dependency mark MulleObjCPosixFoundation no-platform-<uname>`
-//        (use `mulle-sourcetree-to-c --unames` to list known values)
-#import <MulleObjCPosixFoundation/MulleObjCPosixFoundation.h>   // MulleObjCPosixFoundation
+/* no headers */
 
 #ifdef __has_include
 # if __has_include( "_MulleObjCDarwinFoundation-include.h")
