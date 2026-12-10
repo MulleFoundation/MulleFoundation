@@ -12,7 +12,7 @@ if( MULLE_TRACE_INCLUDE)
 endif()
 
 #
-# Generated from sourcetree: 6DBDF29B-2C7A-4DBA-A20D-694887076058;math;no-all-load,no-build,no-cmake-inherit,no-delete,no-dependency,no-fs,no-import,no-platform-windows,no-require,no-update;m
+# Generated from sourcetree: 1F09DB2B-9509-4D62-96D0-AAB05848453D;math;no-all-load,no-build,no-cmake-inherit,no-delete,no-dependency,no-fs,no-import,no-platform-windows,no-require,no-update;m
 # Disable with : `mulle-sourcetree mark math `
 # Disable for this platform: `mulle-sourcetree mark math no-cmake-platform-${MULLE_UNAME}`
 # Disable for a sdk: `mulle-sourcetree mark math no-cmake-sdk-<name>`

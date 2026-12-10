@@ -10,6 +10,7 @@
       repo="MulleFoundation";
       homepage="https://github.com/MulleFoundation/MulleFoundation";
       license="UNLICENSED";
+      version="0.32.0";
    };
    dependencies =
    (

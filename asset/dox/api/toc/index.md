@@ -3,11 +3,14 @@
 
 ## 1. Introduction & Purpose
 
-- **MulleFoundation** is an *amalgamation* library: the sources of ten
+- **MulleFoundation** is an *amalgamation* library: the sources of eleven
   MulleFoundation projects are copied (clibmode=copy) into `src/` and built as a
   single linkable library. It aggregates:
   - `MulleObjCArchiverFoundation` — `NSCoder` / `NSArchiver` / `NSUnarchiver` /
     `NSKeyedArchiver` / `NSKeyedUnarchiver`.
+  - `MulleObjCBundleFoundation` — `MulleBundle` (string free bundle/resource
+    locator and shared library loader) and `MulleZipArchive` (minimal STORED-only
+    zip reader).
   - `MulleObjCCalendarFoundation` — `NSCalendar` (Gregorian + Julian) and
     `NSDateComponents`.
   - `MulleObjCOSBaseFoundation` — platform-neutral OS classes (filesystem,
@@ -19,7 +22,7 @@
     `MulleObjCLinuxFoundation`, `MulleObjCWindowsFoundation`.
 - It solves two problems: (1) linking a dozen small libraries individually, and
   (2) portability — one public Objective-C API with per-platform implementations.
-- **Advantages:** one library to link; faster builds than ten separate projects;
+- **Advantages:** one library to link; faster builds than eleven separate projects;
   existing `#import <MulleObjCWhatever/Whatever.h>` statements keep working; a
   single unified import `#import <MulleFoundation/MulleFoundation.h>`.
 - **Relationship to MulleFoundationBase.** The umbrella header also imports
@@ -35,7 +38,8 @@
   `_<Name>-export.h`. There is one build target, not sub-targets. The public
   umbrella `src/MulleFoundation/MulleFoundation.h` imports
   `MulleFoundationBase`, `MulleObjCArchiverFoundation`,
-  `MulleObjCCalendarFoundation`, and `MulleObjCOSFoundation`.
+  `MulleObjCBundleFoundation`, `MulleObjCCalendarFoundation`, and
+  `MulleObjCOSFoundation`.
 - **Layering.** Lower layers are built first; concrete layers override by
   defining Objective-C categories with the same selectors:
 
@@ -80,7 +84,7 @@
 ## 3. Core API & Data Structures
 
 All signatures below are copied verbatim from the public headers. The member
-functions of the ten constituents are reachable from the umbrella header.
+functions of the eleven constituents are reachable from the umbrella header.
 
 ### 3.1. Umbrella headers and version
 
@@ -89,7 +93,7 @@ functions of the ten constituents are reachable from the umbrella header.
 ```
 
 ```c
-#define MULLE_FOUNDATION_VERSION  ((0UL << 20) | (31 << 8) | 0)
+#define MULLE_FOUNDATION_VERSION  ((0UL << 20) | (32 << 8) | 0)
 
 static inline unsigned int   MulleFoundation_get_version_major( void);
 static inline unsigned int   MulleFoundation_get_version_minor( void);
@@ -100,6 +104,8 @@ Per-constituent version macros (all static inline getters `_get_version_major`,
 `_get_version_minor`, `_get_version_patch`):
 
 - `MULLE_OBJC_ARCHIVER_FOUNDATION_VERSION` (`(0UL << 20) | (23 << 8) | 0`)
+- `MULLE_OBJC_BUNDLE_FOUNDATION_VERSION` (`(0UL << 20) | (7 << 8) | 56`), plus
+  exported `uint32_t MulleObjCBundleFoundation_get_version( void);`
 - `MULLE_OBJC_CALENDAR_FOUNDATION_VERSION` (`(0UL << 20) | (21 << 8) | 6`), plus
   exported `uint32_t MulleObjCCalendarFoundation_get_version( void);`
 - `MULLE_OBJC_OS_BASE_FOUNDATION_VERSION` (= `MULLE_OBJC_FOUNDATION_VERSION`)
@@ -192,11 +198,18 @@ MULLE_OBJC_ARCHIVER_FOUNDATION_GLOBAL NSString *NSInvalidArchiveOperationExcepti
 @end
 
 @interface MulleObjCUnarchiver : NSCoder
+@property (class, assign) NSMapTable   *globalClassNameSubstitutions;
+
 - (instancetype) initForReadingWithData:(NSData *) data;
 - (BOOL) atEnd;
 + (id) unarchiveObjectWithData:(NSData *) data;
+- (void) mulleSetSharesDecodedData:(BOOL) flag;
+- (BOOL) mulleSharesDecodedData;
+- (NSData *) mulleArchiveData;
 - (void) decodeClassName:(NSString *) inArchiveName asClassName:(NSString *) trueName;
 - (NSString *) classNameDecodedForArchiveClassName:(NSString *) inArchiveName;
++ (void) decodeClassName:(NSString *) inArchiveName asClassName:(NSString *) trueName;
++ (NSString *) classNameDecodedForArchiveClassName:(NSString *) inArchiveName;
 - (void) replaceObject:(id) object withObject:(id) newObject;
 - (void *) _decodeBytesWithReturnedLength:(NSUInteger *) len_p;
 @end
@@ -372,7 +385,9 @@ backend that is linked (Unix/POSIX, BSD, Darwin, FreeBSD, Linux, Windows).
 
 Key classes and their core methods:
 
-- **`NSBundle : NSObject <MulleObjCThreadSafe>`** — executable/resource bundles.
+- **`NSBundle : MulleBundle <MulleObjCThreadSafe>`** — executable/resource bundles.
+  Subclasses the string free `MulleBundle` (so it inherits `_handle`,
+  `_startAddress`, `_endAddress`, the `…UTF8String` locators and `-isLoaded`).
   `+mainBundle`, `+allFrameworks`, `+allBundles`, `+bundleWithPath:`,
   `+bundleWithIdentifier:`, `-initWithPath:`, `-bundleIdentifier`,
   `-principalClass`, `-resourcePath`, `-executablePath`, `-bundlePath`,
@@ -455,7 +470,9 @@ Key classes and their core methods:
   `-setLaunchPath:`, `-setStandardError:`, `-setStandardInput:`,
   `-setStandardOutput:`, `-processIdentifier`, `-terminationStatus`,
   `-standardError`, `-standardInput`, `-standardOutput`, `-arguments`,
-  `-launchPath`, `-currentDirectoryPath`, `-environment`. `( Future)` adds
+  `-launchPath`, `-currentDirectoryPath`, `-environment`. `-isNewSession` /
+  `-setNewSession:` (POSIX: lead a new session on the controlling tty; ignored
+  on Windows; default `NO`, set before `-launch`). `( Future)` adds
   `-isRunning`, `-interrupt`, `-launch`, `-resume`, `-suspend`, `-terminate`,
   `-waitUntilExit`, `-terminationReason`.
   `NSTask+System.h` adds the convenience `mulleDataSystemCallWithArguments:…`,
@@ -483,7 +500,8 @@ Key classes and their core methods:
   `NSSearchPathForDirectoriesInDomains`, `NSTemporaryDirectory`, `NSUserName`
   (`NSPathUtilities.h`); `NSLog`, `NSLogv`, `NSLogArguments` (platform `NSLog.h`).
 
-- **Categories:** `NSArray( OSBase)`, `NSDictionary( OSBase)`,
+- **Categories:** `MulleBundle( Data)`, `NSArray( OSBase)`,
+  `NSDictionary( OSBase)`,
   `NSData( OSBase)`, `NSData( OSBaseFuture)`, `NSData( MulleMemoryMapping)`,
   `NSMutableData( MulleMemoryMapping)`, `NSString( CString)`,
   `NSString( CStringFuture)`, `NSString( OSBase)`, `NSString( OSBaseFuture)`,
@@ -493,6 +511,12 @@ Key classes and their core methods:
 
   Highlights:
   ```objc
+  // MulleBundle( Data)
+  - (NSData *) dataForResource:(NSString *) name
+                        ofType:(NSString *) extension;
+  - (NSData *) dataForResourceUTF8String:(char *) name
+                                  ofType:(char *) extension;
+
   // NSArray( OSBase) / NSDictionary( OSBase)
   + (instancetype) arrayWithContentsOfFile:(NSString *) path;
   - (BOOL) writeToFile:(NSString *) path atomically:(BOOL) flag;
@@ -562,6 +586,9 @@ public surface of their own.
   `mulle_windows_tm_is_invalid`, `mulle_windows_tm_get_mini_tm`,
   `mulle_windows_tm_init_with_mini_tm`, `mulle_windows_tm_init_with_time`,
   `mulle_windows_tm_get_time`, `mulle_windows_tm_init_with_interval1970`),
+  `mulle-windows-poll.h` (`struct mulle_windows_pollfd`, `mulle_windows_poll`,
+  flags `MULLE_WINDOWS_POLLIN` / `MULLE_WINDOWS_POLLOUT` / `MULLE_WINDOWS_POLLERR`
+  / `MULLE_WINDOWS_POLLHUP` / `MULLE_WINDOWS_POLLNVAL`),
   `NSFileManager+Windows.h`
   (`-fileSystemRepresentationUTF16WithPath:`,
   `-stringWithFileSystemRepresentationUTF16:length:`), and an empty
@@ -574,6 +601,119 @@ Every constituent ships generated `import.h`, `include.h`, `_<Name>-import.h`,
 `_<Name>-export.h` imports all public class headers of that constituent;
 `_<Name>-import.h` imports cross-constituent dependencies. These are regenerated
 by `mulle-sde reflect` — do not edit them.
+
+### 3.8. `MulleObjCBundleFoundation` — string free bundles and zip archives
+
+Umbrella: `#import <MulleObjCBundleFoundation/MulleObjCBundleFoundation.h>`.
+A deliberately *string free* (`char *` / UTF-8 only) bundle that locates
+resources and loads shared libraries without `NSString` / `NSArray` /
+`NSDictionary`, plus a minimal STORED-only zip reader. `NSBundle` subclasses
+`MulleBundle` (see 3.4) and adds the Foundation object conveniences on top.
+
+#### `MulleBundle.h`
+
+```objc
+@interface MulleBundle : MulleObject
+{
+   char    *_pathUTF8String;            // bundle root directory
+   char    *_executablePathUTF8String;  // full path to exe or shared library
+
+   void    *_handle;                    // dlopen handle
+   void    *_startAddress;              // load address range, if known
+   void    *_endAddress;
+
+   void    *_zipArchive;                // struct MulleZipArchive *, if zip backed
+}
+
+@property( copy) char   *pathUTF8String;
+@property( copy) char   *executablePathUTF8String;
+
++ (instancetype) mainBundle;
++ (instancetype) embeddedBundle;
+
+- (instancetype) initWithPathUTF8String:(char *) path;
+- (instancetype) initWithZipPathUTF8String:(char *) path;
+
++ (instancetype) mulleBundleWithPathUTF8String:(char *) path;
++ (instancetype) mulleBundleWithZipPathUTF8String:(char *) path;
+
++ (instancetype) bundleForAddress:(void *) address;
+
+- (BOOL) isLoaded;
+- (BOOL) loadBundle;
+- (BOOL) unloadBundle;
+
+- (void *) lookupSymbolUTF8String:(char *) name;
+
+- (char *) resourcePathUTF8String;
+- (char *) pathForResourceUTF8String:(char *) name
+                              ofType:(char *) extension
+                         inDirectory:(char *) subdirectory;
+
+- (void *) dataForResourceUTF8String:(char *) name
+                              ofType:(char *) extension
+                         inDirectory:(char *) subdirectory
+                              length:(size_t *) length;
+
+- (BOOL) containsAddress:(void *) address;
+
+@optional
++ (char *) _mainExecutablePathUTF8String;
+- (char *) _resourcePathUTF8String;
+- (char *) _executablePathUTF8String;
+- (BOOL) _loadBundle;
+- (BOOL) _unloadBundle;
+- (void *) _lookupSymbolUTF8String:(char *) name;
+@end
+```
+
+All string parameters and results are UTF-8 C strings; the `…UTF8String` suffix
+keeps them from clashing with the `NSBundle` NSString accessors. The `@optional`
+methods are the platform override surface (implemented by `MulleBundle( Posix)`,
+`MulleBundle( Linux)`, `MulleBundle( Darwin)`, …).
+
+#### `MulleZipArchive.h`
+
+```c
+struct MulleZipArchive;
+
+struct MulleZipArchive    *MulleZipArchiveOpenBytes( void *bytes, size_t length);
+struct MulleZipArchive    *MulleZipArchiveOpenFile( char *path);
+struct MulleZipArchive    *MulleZipArchiveOpenFileDescriptor( int fd);
+void   MulleZipArchiveClose( struct MulleZipArchive *archive);
+
+void   *MulleZipArchiveDataForPath( struct MulleZipArchive *archive,
+                                    char *path,
+                                    size_t *length);
+
+struct MulleZipArchive    *MulleZipArchiveOpenEmbeddedInFile( char *path);
+```
+
+Only STORED (uncompressed) entries are served; the returned data points into the
+mapped archive and stays valid while it is open.
+
+#### `MulleBundle( Data)` (in `MulleObjCOSBaseFoundation`)
+
+Dresses the string free lookup in Foundation object types; `NSBundle` inherits it.
+
+```objc
+@interface MulleBundle( Data)
+- (NSData *) dataForResourceUTF8String:(char *) name
+                                ofType:(char *) extension;
+- (NSData *) dataForResourceUTF8String:(char *) name
+                                ofType:(char *) extension
+                           inDirectory:(char *) subdirectory;
+- (NSData *) dataForResource:(NSString *) name
+                      ofType:(NSString *) extension;
+- (NSData *) dataForResource:(NSString *) name
+                      ofType:(NSString *) extension
+                 inDirectory:(NSString *) subdirectory;
+@end
+```
+
+`MulleObjCDeps+MulleObjCBundleFoundation.h` declares
+`@interface MulleObjCDeps( MulleObjCBundleFoundation)` with
+`+ (struct _mulle_objc_dependency *) dependencies;` for loader registration.
 
 ## 4. Performance Characteristics
 
@@ -590,6 +730,9 @@ by `mulle-sde reflect` — do not edit them.
   only in leap-year rules.
 - **`NSBundle`**: accessors are O(1) plus optional `stat`; `infoDictionary` and
   localization tables are lazily parsed and cached under a lock.
+- **`MulleBundle` / `MulleZipArchive`**: accessors are O(1) plus optional `stat`;
+  a zip/embedded bundle serves STORED resources zero copy straight from the
+  mapped archive (no per-resource copy), filesystem-backed bundles read normally.
 - **`NSFileManager` / `NSDirectoryEnumerator`**: one or a few syscalls per
   operation; enumeration is O(total entries). `-count` materializes a fresh
   enumerator (O(n)) — avoid in hot loops.
@@ -785,7 +928,8 @@ void   persist_example( void)
 ## 7. Dependencies
 
 - This is an amalgamation; its constituents (`MulleObjCArchiverFoundation`,
-  `MulleObjCCalendarFoundation`, `MulleObjCOSBaseFoundation`,
+  `MulleObjCBundleFoundation`, `MulleObjCCalendarFoundation`,
+  `MulleObjCOSBaseFoundation`,
   `MulleObjCOSFoundation`, and the POSIX/BSD/Darwin/FreeBSD/Linux/Windows
   backends) are **embedded sources** under `src/`, not external dependencies.
 - Direct `mulle-sde` library dependencies (from `clib.json` /
