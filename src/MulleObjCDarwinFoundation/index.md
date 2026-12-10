@@ -10,7 +10,7 @@
   - The `NSString( FileSystemString)` category with `-mulleUnixFileSystemString` / `-mulleWindowsFileSystemString`.
   - The private `_NSPathUtilityVectorTable_Loader( Darwin)` category that installs the Darwin replacements for `NSHomeDirectory`, `NSUserName`, `NSTemporaryDirectory`, `NSSearchPathForDirectoriesInDomains`, etc.
   - No new public classes and no public headers: the library is a "mixin" that changes behaviour purely by category override.
-- Relationship: a platform component of MulleFoundation. It is layered `Darwin -> BSD -> Posix -> OSBase`, i.e. it depends on `MulleObjCBSDFoundation` and `MulleObjCPosixFoundation`.
+- Relationship: a platform component of MulleFoundation. It is layered `Darwin -> BSD -> Posix -> OSBase`, i.e. it depends on `MulleObjCBSDFoundation`.
 - Build gate: `CMakeLists.txt` only compiles real code when `APPLE` is set; on any other target it emits an empty `INTERFACE` library.
 
 ## 2. Key Concepts & Design Philosophy
@@ -306,4 +306,3 @@ print_converted( NSString *path)
 ## 7. Dependencies
 
 - `MulleObjCBSDFoundation` (direct; marked `no-header,no-singlephase` in `.mulle/etc/sourcetree/config`, so its headers are not imported)
-- `MulleObjCPosixFoundation` (direct; its umbrella `<MulleObjCPosixFoundation/MulleObjCPosixFoundation.h>` is imported by the generated `_MulleObjCDarwinFoundation-import.h`)

@@ -1,5 +1,13 @@
 ## 0.32.0
 
+feature: let MulleObjCOSFoundation import every platform backend
+
+* `#import `<MulleObjCOSFoundation/MulleObjCOSFoundation.h>`` now pulls in the POSIX, BSD, FreeBSD, Darwin, Linux and Windows platform libraries unconditionally, so a single import exposes the complete OS API without per-platform `#if` guards
+* the FreeBSD and Darwin backends no longer depend on `MulleObjCPosixFoundation` directly — their POSIX behaviour is reached through `MulleObjCBSDFoundation`
+
+
+
+
 
 * document `MulleObjCBundleFoundation`, the string-free `MulleBundle` locator/loader and the STORED-only `MulleZipArchive` reader
 * `NSBundle` now subclasses `MulleBundle`, inheriting the `…UTF8String` resource/loader core and `-isLoaded`

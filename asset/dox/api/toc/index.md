@@ -15,8 +15,8 @@
     `NSDateComponents`.
   - `MulleObjCOSBaseFoundation` — platform-neutral OS classes (filesystem,
     bundles, tasks, pipes, run loop, user defaults, path utilities).
-  - `MulleObjCOSFoundation` — the umbrella/facade that re-exports OSBase plus a
-    platform backend.
+  - `MulleObjCOSFoundation` — the umbrella/facade that re-exports OSBase plus
+    the platform backends.
   - Platform backends: `MulleObjCPosixFoundation`, `MulleObjCBSDFoundation`,
     `MulleObjCDarwinFoundation`, `MulleObjCFreeBSDFoundation`,
     `MulleObjCLinuxFoundation`, `MulleObjCWindowsFoundation`.
@@ -103,13 +103,13 @@ static inline unsigned int   MulleFoundation_get_version_patch( void);
 Per-constituent version macros (all static inline getters `_get_version_major`,
 `_get_version_minor`, `_get_version_patch`):
 
-- `MULLE_OBJC_ARCHIVER_FOUNDATION_VERSION` (`(0UL << 20) | (23 << 8) | 0`)
+- `MULLE_OBJC_ARCHIVER_FOUNDATION_VERSION` (`(0UL << 20) | (24 << 8) | 0`)
 - `MULLE_OBJC_BUNDLE_FOUNDATION_VERSION` (`(0UL << 20) | (7 << 8) | 56`), plus
   exported `uint32_t MulleObjCBundleFoundation_get_version( void);`
-- `MULLE_OBJC_CALENDAR_FOUNDATION_VERSION` (`(0UL << 20) | (21 << 8) | 6`), plus
+- `MULLE_OBJC_CALENDAR_FOUNDATION_VERSION` (`(0UL << 20) | (21 << 8) | 7`), plus
   exported `uint32_t MulleObjCCalendarFoundation_get_version( void);`
 - `MULLE_OBJC_OS_BASE_FOUNDATION_VERSION` (= `MULLE_OBJC_FOUNDATION_VERSION`)
-- `MULLE_OBJC_OS_FOUNDATION_VERSION` (`(0UL << 20) | (27 << 8) | 0`)
+- `MULLE_OBJC_OS_FOUNDATION_VERSION` (`(0UL << 20) | (27 << 8) | 1`)
 
 The window/posix/bsd/darwin/freebsd/linux umbrellas (e.g.
 `MulleObjCPosixFoundation.h`) mainly import their generated `-export.h`
@@ -551,9 +551,11 @@ Key classes and their core methods:
 
 Umbrella: `#import <MulleObjCOSFoundation/MulleObjCOSFoundation.h>`. This is a
 facade: it declares `MULLE_OBJC_OS_FOUNDATION_VERSION` and imports
-`MulleObjCOSBaseFoundation` plus the platform library selected for the target
-(POSIX on non-Windows, Windows on `_WIN32`). Importing this one header gives the
-full OS API. It has no classes of its own.
+`MulleObjCOSBaseFoundation` plus every platform layer — `MulleObjCPosixFoundation`,
+`MulleObjCBSDFoundation`, `MulleObjCFreeBSDFoundation`, `MulleObjCDarwinFoundation`,
+`MulleObjCLinuxFoundation` and `MulleObjCWindowsFoundation` — unconditionally,
+without per-platform `#if` guards. Importing this one header gives the full OS
+API. It has no classes of its own.
 
 ### 3.6. Platform backends
 

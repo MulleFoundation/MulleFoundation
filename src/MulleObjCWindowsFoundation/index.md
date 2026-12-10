@@ -12,6 +12,8 @@
 - Key features:
   - A small public C API (`mulle-windows-tm.h`) that makes `struct tm`
     conversion work for pre-1970 and post-2038 dates on top of the CRT.
+  - A small public C API (`mulle-windows-poll.h`) that waits on Win32 `HANDLE`s
+    (files, pipes, consoles, sockets) like POSIX `poll(2)`.
   - A replacement `NSLog`, `NSLogv`, `NSLogArguments` that also writes to the
     Windows debugger via `OutputDebugStringA`.
   - Objective-C categories named `( Windows)` that implement the Windows
@@ -66,10 +68,11 @@
 Visibility note: the installed public headers are listed in
 `src/reflect/_MulleObjCWindowsFoundation-export.h` — `NSLog.h`,
 `MulleObjCDeps+MulleObjCWindowsFoundation.h`, `NSErrorWindows.h`,
-`NSFileManager+Windows.h`, `NSTask+Windows.h`. The `mulle-windows-tm.h` C API
-and the date-formatter / private category headers are installed as private
-headers. Most category behaviour has no header at all and is declared in the
-`src/*.m` files. Signatures below are copied verbatim from the headers and the
+`NSFileManager+Windows.h`, `NSTask+Windows.h`. The `mulle-windows-tm.h` and
+`mulle-windows-poll.h` C APIs and the date-formatter / private category headers
+are installed as private headers. Most category behaviour has no header at all
+and is declared in the `src/*.m` files. Signatures below are copied verbatim
+from the headers and the
 `src/*.m` implementation files.
 
 ### 3.1. `mulle-windows-tm.h`
@@ -109,7 +112,56 @@ void  mulle_windows_tm_init_with_interval1970( struct tm *tm,
   seconds-since-1970 `double` and a GMT `offset` (in seconds).
 - All functions are no-ops or return `0`/zeroed output for `NULL` arguments.
 
-### 3.2. `NSLog.h`
+### 3.2. `mulle-windows-poll.h`
+
+The public C readiness API. Include as
+`<MulleObjCWindowsFoundation/mulle-windows-poll.h>`.
+
+```c
+#define MULLE_WINDOWS_POLLIN     0x0001
+#define MULLE_WINDOWS_POLLOUT    0x0004
+#define MULLE_WINDOWS_POLLERR    0x0008
+#define MULLE_WINDOWS_POLLHUP    0x0010
+#define MULLE_WINDOWS_POLLNVAL   0x0020
+
+#define MULLE_WINDOWS_POLL_LATENCY_MS   8
+
+struct mulle_windows_pollfd
+{
+   intptr_t   handle;
+   short      events;
+   short      revents;
+};
+
+MULLE_OBJC_WINDOWS_FOUNDATION_GLOBAL
+int   mulle_windows_poll( struct mulle_windows_pollfd *fds,
+                          unsigned int nfds,
+                          int timeout_ms);
+```
+
+- `MULLE_WINDOWS_POLLIN`, `MULLE_WINDOWS_POLLOUT`, `MULLE_WINDOWS_POLLERR`,
+  `MULLE_WINDOWS_POLLHUP` and `MULLE_WINDOWS_POLLNVAL` are the readiness flags;
+  their values match POSIX `poll(2)`, so a mirrored `pollfd` keeps working.
+- `struct mulle_windows_pollfd` describes one descriptor. `handle` is a Win32
+  `HANDLE` (file, pipe, console or socket) — the same value
+  `NSFileHandle( Windows)` keeps in its `_fd` slot, not a CRT file descriptor.
+  `events` is the requested readiness, `revents` is filled in by the call.
+- `mulle_windows_poll` waits until at least one descriptor is ready or
+  `timeout_ms` passes (a negative timeout waits indefinitely). It returns the
+  number of descriptors with a non-zero `revents`, `0` on timeout and `-1` if
+  the descriptors could not be polled at all.
+- `MULLE_WINDOWS_POLL_LATENCY_MS` is the length of one wait slice (8ms): Windows
+  cannot wait on sockets, pipes and consoles with a single call, so the wait is
+  repeated. Sockets are checked with `WSAPoll(0)`, pipes with `PeekNamedPipe`
+  and consoles by their signaled state. The effective latency is at least the
+  system timer granularity (normally 15.6ms) unless something raised it with
+  `timeBeginPeriod`.
+- Known limitation: write readiness of a pipe cannot be detected on Windows and
+  is never reported, so a poll that only asks for `MULLE_WINDOWS_POLLOUT` on a
+  pipe will time out.
+- Used by `NSRunLoop( Windows)` (see 3.11) to wait on the registered handles.
+
+### 3.3. `NSLog.h`
 
 ```objc
 MULLE_OBJC_WINDOWS_FOUNDATION_GLOBAL
@@ -128,7 +180,7 @@ void   NSLogArguments( NSString *format, mulle_vararg_list args);
 - They live in this library (not OSBase) because the Windows linker cannot deal
   with future globals from OSBase.
 
-### 3.3. `NSErrorWindows.h`
+### 3.4. `NSErrorWindows.h`
 
 ```objc
 MULLE_OBJC_WINDOWS_FOUNDATION_GLOBAL
@@ -143,7 +195,7 @@ void   MulleObjCSetWindowsErrorDomain( void);
   `[NSError mulleSetErrorDomain:]`. Most Win32 calls in this library begin by
   calling it.
 
-### 3.4. `NSFileManager+Windows.h`
+### 3.5. `NSFileManager+Windows.h`
 
 ```objc
 @interface NSFileManager( Windows)
@@ -162,7 +214,7 @@ void   MulleObjCSetWindowsErrorDomain( void);
 - `-stringWithFileSystemRepresentationUTF16:length:`: inverse — builds an
   `NSString` from UTF-16 and converts it back to a Unix-style Foundation path.
 
-### 3.5. `NSTask+Windows.h`
+### 3.6. `NSTask+Windows.h`
 
 ```objc
 @interface NSTask( Windows)
@@ -170,9 +222,9 @@ void   MulleObjCSetWindowsErrorDomain( void);
 ```
 
 - Declared but empty. The Windows launch implementation lives in
-  `NSTask+Windows.m` (see 3.10).
+  `NSTask+Windows.m` (see 3.11).
 
-### 3.6. `MulleObjCDeps+MulleObjCWindowsFoundation.h`
+### 3.7. `MulleObjCDeps+MulleObjCWindowsFoundation.h`
 
 ```objc
 @interface MulleObjCDeps( MulleObjCWindowsFoundation)
@@ -186,7 +238,7 @@ void   MulleObjCSetWindowsErrorDomain( void);
   `objc-deps.inc`). Required to be public so dependent libraries can register
   their load in `MulleObjcLoader`.
 
-### 3.7. `_NSWindowsDateFormatter.h`
+### 3.8. `_NSWindowsDateFormatter.h`
 
 ```objc
 @interface _NSWindowsDateFormatter : NSDateFormatter
@@ -226,7 +278,7 @@ void   MulleObjCSetWindowsErrorDomain( void);
 - `NSDateFormatter( WindowsFuture)`: future-interface methods that print/parse
   using an explicit `struct tm`, C format string and `NSLocale`.
 
-### 3.8. `NSDate+Windows-Private.h` and `NSTimeZone+Windows-Private.h`
+### 3.9. `NSDate+Windows-Private.h` and `NSTimeZone+Windows-Private.h`
 
 ```objc
 NSTimeInterval   _NSTimeIntervalNow( void);
@@ -258,7 +310,7 @@ NSTimeInterval   _NSTimeIntervalNow( void);
 - `NSTimeInterval _NSTimeIntervalNow( void)` is declared here (implementation
   comes from the generic layer).
 
-### 3.9. `MulleObjCWindowsString+Private.h`
+### 3.10. `MulleObjCWindowsString+Private.h`
 
 ```objc
 MULLE_OBJC_WINDOWS_FOUNDATION_GLOBAL
@@ -270,7 +322,7 @@ NSString  *NSFilePathExtensionSeparator;
 
 - Declared path-separator globals for the Windows port.
 
-### 3.10. Objective-C `( Windows)` Categories
+### 3.11. Objective-C `( Windows)` Categories
 
 No public headers exist for these; they are defined in the `src/*.m` files.
 Signatures are copied verbatim from those files.
@@ -451,8 +503,10 @@ Signatures are copied verbatim from those files.
 #### `NSRunLoop( Windows)`
 
 - Implements `-_initializeRunLoopMode:` and
-  `-_acceptInputForRunLoopMode:beforeDate:` using `WaitForMultipleObjects` on
-  the mode's handles, with timer-aware timeouts.
+  `-_acceptInputForRunLoopMode:beforeDate:` (plus the private
+  `-_addFileDescriptor:forMode:` / `-_addObject:forMode:`) using
+  `mulle_windows_poll` (see 3.2) on the mode's handles, with timer-aware
+  timeouts.
 
 #### `NSBundle( Windows)`
 
@@ -580,9 +634,9 @@ Signatures are copied verbatim from those files.
 + (struct _mulle_objc_dependency *) dependencies;
 ```
 
-- See 3.6; implemented in `MulleObjCDeps+MulleObjCWindowsFoundation.m`.
+- See 3.7; implemented in `MulleObjCDeps+MulleObjCWindowsFoundation.m`.
 
-### 3.11. Generic Import Headers
+### 3.12. Generic Import Headers
 
 - `src/generic/include.h` / `src/generic/import.h`: central include/import
   headers pulling in the generated
@@ -638,6 +692,8 @@ Signatures are copied verbatim from those files.
   - The `NSFileManager( Windows)` object-attribute dictionary approximates Unix
     metadata (`NSFilePosixPermissions`, inode counts) from Windows flags; do not
     rely on it for exact permission or inode values.
+  - `mulle_windows_poll` cannot report write readiness of a pipe; do not wait
+    for `MULLE_WINDOWS_POLLOUT` on a pipe.
   - Do not free the `char *` / `mulle_utf16_t *` returned by the
     `fileSystemRepresentation...` methods as if it were your buffer; it belongs
     to the converted `NSString`.

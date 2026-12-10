@@ -10,7 +10,7 @@
   - The `NSString( FileSystemString)` category with `-mulleUnixFileSystemString` / `-mulleWindowsFileSystemString`.
   - The private `_NSPathUtilityVectorTable_Loader( FreeBSD)` category that installs the FreeBSD replacements for `NSHomeDirectory`, `NSUserName`, `NSTemporaryDirectory`, `NSSearchPathForDirectoriesInDomains`, etc.
   - No new public classes and no public headers: the library is a "mixin" that changes behaviour purely by category override.
-- Relationship: a platform component of MulleFoundation. It is layered `FreeBSD -> BSD -> Posix -> OSBase`, i.e. it depends on `MulleObjCBSDFoundation` and `MulleObjCPosixFoundation`.
+- Relationship: a platform component of MulleFoundation. It is layered `FreeBSD -> BSD -> Posix -> OSBase` and directly depends only on `MulleObjCBSDFoundation`, which supplies the generic BSD/POSIX layers underneath.
 - Build gate: `CMakeLists.txt` only compiles real code when `CMAKE_SYSTEM_NAME` matches `FreeBSD`; on any other target it clears the sources so an empty `INTERFACE` library is emitted (nothing compiled, linked or installed, but the target still exists for a linking consumer).
 
 ## 2. Key Concepts & Design Philosophy
@@ -132,6 +132,7 @@ Visibility note: this library installs **no** public header. Everything below is
 - `src/generic/include.h` / `src/generic/import.h`: public central include/import headers that pull in the generated `_MulleObjCFreeBSDFoundation-include.h` / `_MulleObjCFreeBSDFoundation-import.h` files.
 - `src/generic/include-private.h` / `src/generic/import-private.h`: private counterparts used by `.c`/`.m` files only.
 - `src/reflect/_MulleObjCFreeBSDFoundation-export.h`: currently exports no headers.
+- The generated `_MulleObjCFreeBSDFoundation-import.h` currently imports no dependency headers (`/* no headers */`); the former `#import <MulleObjCPosixFoundation/MulleObjCPosixFoundation.h>` was removed.
 
 ## 4. Performance Characteristics
 
@@ -154,7 +155,7 @@ Visibility note: this library installs **no** public header. Everything below is
   - `-[NSProcessInfo arguments]` throws `MulleObjCThrowInternalInconsistencyException` if the kernel denies or cannot satisfy the `sysctl`; do not assume it always succeeds.
   - `NSSearchPathForDirectoriesInDomains` is a stub on FreeBSD and returns an empty array; do not rely on it for search paths.
   - `NSFullUserName` and `NSUserName` return the same value on FreeBSD (the login name).
-- **Idiomatic usage:** import the dependency umbrella (`#import <MulleObjCPosixFoundation/MulleObjCPosixFoundation.h>` for C/Objective-C callers), link `MulleObjCFreeBSDFoundation`, and call standard Foundation methods — never re-declare the category methods.
+- **Idiomatic usage:** add the Foundation umbrella you need directly (the examples below `#import <MulleObjCPosixFoundation/MulleObjCPosixFoundation.h>`), link `MulleObjCFreeBSDFoundation`, and call standard Foundation methods — never re-declare the category methods.
 
 ## 6. Integration Examples
 
@@ -249,5 +250,6 @@ print_path_utilities( void)
 ## 7. Dependencies
 
 - `MulleObjCBSDFoundation` (direct; marked `no-header,no-singlephase` in `.mulle/etc/sourcetree/config`, so its headers are not imported)
-- `MulleObjCPosixFoundation` (direct; its umbrella `<MulleObjCPosixFoundation/MulleObjCPosixFoundation.h>` is imported by the generated `_MulleObjCFreeBSDFoundation-import.h`)
 - `execinfo` (platform-only, `only-platform-freebsd`, not built or imported)
+
+`MulleObjCPosixFoundation` is no longer a direct dependency: it is neither linked nor imported by this project, and its umbrella is no longer pulled in by the generated `_MulleObjCFreeBSDFoundation-import.h`. The `( Posix)` category implementations this library overrides are reached at runtime through the linked `MulleObjCBSDFoundation` stack.

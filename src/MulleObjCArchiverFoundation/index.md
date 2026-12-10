@@ -66,7 +66,7 @@ All signatures below are copied verbatim from the headers in `src/`.
 - Defines the library version:
 
 ```c
-#define MULLE_OBJC_ARCHIVER_FOUNDATION_VERSION   ((0UL << 20) | (23 << 8) | 0)
+#define MULLE_OBJC_ARCHIVER_FOUNDATION_VERSION   ((0UL << 20) | (24 << 8) | 0)
 ```
 
 - Imports the public header, the reflect-generated export header and an
@@ -233,6 +233,14 @@ classes, and drives their `initWithCoder:`.
     decoded root object (autoreleased).
 - **Inspection Functions:**
   - `- (BOOL) atEnd;` — true when the underlying buffer is fully consumed.
+- **Class Properties:**
+  - `@property (class, assign) NSMapTable   *globalClassNameSubstitutions;` — the
+    shared, thread-safe registry of class-name substitutions; all subclasses
+    share one mapping.
+- **Data Sharing:**
+  - `- (void) mulleSetSharesDecodedData:(BOOL) flag;`
+  - `- (BOOL) mulleSharesDecodedData;` — whether decoded data is shared.
+  - `- (NSData *) mulleArchiveData;` — the archive data being decoded.
 - **Core Operations:**
   - `- (id) decodeObject;` — decodes the next (or, on first call, the root)
     object from the data section. Returns an autoreleased object.
@@ -241,6 +249,10 @@ classes, and drives their `initWithCoder:`.
     class table.
   - `- (NSString *) classNameDecodedForArchiveClassName:(NSString *) inArchiveName;` —
     return the substituted runtime class name for an archive class name.
+  - `+ (void) decodeClassName:(NSString *) inArchiveName asClassName:(NSString *) trueName;` —
+    register a class-name substitution in the shared class-level registry.
+  - `+ (NSString *) classNameDecodedForArchiveClassName:(NSString *) inArchiveName;` —
+    look up a substituted runtime class name in the shared class-level registry.
   - `- (void) replaceObject:(id) object withObject:(id) newObject;` — register
     an object substitution used while decoding.
 - **Internals (underscore-prefixed, use with care):**
