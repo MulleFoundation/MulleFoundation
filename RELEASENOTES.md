@@ -1,5 +1,13 @@
 ## 0.32.0
 
+
+* Add short descriptions for MulleObjCArchiverFoundation, MulleObjCBundleFoundation, MulleObjCCalendarFoundation and MulleObjCOSFoundation in the README constituent table
+* Describe MulleFoundationBase in the requirements table
+* Correct the MulleObjCOSFoundation umbrella documentation to show platform layers are selected by conditional guards and the BSD/FreeBSD/Darwin/Linux layers are pulled in transitively
+* Add matching `description` entries to `cola/properties.plist`
+
+
+
 feature: let MulleObjCOSFoundation import every platform backend
 
 * `#import `<MulleObjCOSFoundation/MulleObjCOSFoundation.h>`` now pulls in the POSIX, BSD, FreeBSD, Darwin, Linux and Windows platform libraries unconditionally, so a single import exposes the complete OS API without per-platform `#if` guards

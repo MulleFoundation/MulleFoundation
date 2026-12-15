@@ -44,15 +44,15 @@ Then edit `MulleFoundationBase.h` and add the envelope header to the others.
 
 | Constituent                                  | Description
 |----------------------------------------------|-----------------------
-| [MulleObjCArchiverFoundation](https://github.com/MulleFoundation/MulleObjCArchiverFoundation) | 
+| [MulleObjCArchiverFoundation](https://github.com/MulleFoundation/MulleObjCArchiverFoundation) | 🚪 NSCoding classes like NSArchiver/NSUnarchiver
 | [MulleObjCBSDFoundation](https://github.com/MulleFoundation/MulleObjCBSDFoundation) | 
-| [MulleObjCBundleFoundation](https://github.com/MulleFoundation/MulleObjCBundleFoundation) | 
-| [MulleObjCCalendarFoundation](https://github.com/MulleFoundation/MulleObjCCalendarFoundation) | 
+| [MulleObjCBundleFoundation](https://github.com/MulleFoundation/MulleObjCBundleFoundation) | 🧳 Find resources, load libraries, read embedded zip assets
+| [MulleObjCCalendarFoundation](https://github.com/MulleFoundation/MulleObjCCalendarFoundation) | 📆 Calendar class NSCalendar
 | [MulleObjCDarwinFoundation](https://github.com/MulleFoundation/MulleObjCDarwinFoundation) | 
 | [MulleObjCFreeBSDFoundation](https://github.com/MulleFoundation/MulleObjCFreeBSDFoundation) | 
 | [MulleObjCLinuxFoundation](https://github.com/MulleFoundation/MulleObjCLinuxFoundation) | 
 | [MulleObjCOSBaseFoundation](https://github.com/MulleFoundation/MulleObjCOSBaseFoundation) | 
-| [MulleObjCOSFoundation](https://github.com/MulleFoundation/MulleObjCOSFoundation) | 
+| [MulleObjCOSFoundation](https://github.com/MulleFoundation/MulleObjCOSFoundation) | 💻 Platform-dependent classes and categories like NSTask, NSPipe
 | [MulleObjCPosixFoundation](https://github.com/MulleFoundation/MulleObjCPosixFoundation) | 
 | [MulleObjCWindowsFoundation](https://github.com/MulleFoundation/MulleObjCWindowsFoundation) | 
 
@@ -88,7 +88,7 @@ Install the requirements:
 
 | Requirements                                 | Description
 |----------------------------------------------|-----------------------
-| [MulleFoundationBase](https://github.com/MulleFoundation/MulleFoundationBase)             | 
+| [MulleFoundationBase](https://github.com/MulleFoundation/MulleFoundationBase)             | 🧱 MulleFoundationBase amalgamates Foundations projects
 
 Download the latest [tar](https://github.com/MulleFoundation/MulleFoundation/archive/refs/tags/latest.tar.gz) or [zip](https://github.com/MulleFoundation/MulleFoundation/archive/refs/tags/latest.zip) archive and unpack it.
 

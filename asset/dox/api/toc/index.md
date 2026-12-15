@@ -551,11 +551,15 @@ Key classes and their core methods:
 
 Umbrella: `#import <MulleObjCOSFoundation/MulleObjCOSFoundation.h>`. This is a
 facade: it declares `MULLE_OBJC_OS_FOUNDATION_VERSION` and imports
-`MulleObjCOSBaseFoundation` plus every platform layer — `MulleObjCPosixFoundation`,
-`MulleObjCBSDFoundation`, `MulleObjCFreeBSDFoundation`, `MulleObjCDarwinFoundation`,
-`MulleObjCLinuxFoundation` and `MulleObjCWindowsFoundation` — unconditionally,
-without per-platform `#if` guards. Importing this one header gives the full OS
-API. It has no classes of its own.
+`MulleObjCOSBaseFoundation`, then the platform layer for the current build —
+`MulleObjCPosixFoundation` (guarded by
+`# if ! defined( _WIN32) && ! defined( _WIN32) && ! defined( _WIN32)`) or
+`MulleObjCWindowsFoundation` (guarded by
+`# if defined( _WIN32) || defined( _WIN32) || defined( _WIN32)`). The
+`MulleObjCBSDFoundation`, `MulleObjCFreeBSDFoundation`, `MulleObjCDarwinFoundation`
+and `MulleObjCLinuxFoundation` layers are pulled in transitively through the
+POSIX layer rather than imported directly. Importing this one header gives the
+full OS API. It has no classes of its own.
 
 ### 3.6. Platform backends
 

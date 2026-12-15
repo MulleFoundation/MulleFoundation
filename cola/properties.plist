@@ -14,6 +14,7 @@
    dependencies =
    (
       {
+         description="🧱 MulleFoundationBase amalgamates Foundations projects";
          domain="github";
          name="MulleFoundationBase";
          repo="MulleFoundationBase";
@@ -24,6 +25,7 @@
    amalgamated =
    (
       {
+         description="🧳 Find resources, load libraries, read embedded zip assets";
          domain="clib";
          name="src/MulleObjCBundleFoundation";
          repo="MulleObjCBundleFoundation@*";
@@ -80,6 +82,7 @@
          user="MulleFoundation";
       },
       {
+         description="💻 Platform-dependent classes and categories like NSTask, NSPipe";
          domain="clib";
          name="src/MulleObjCOSFoundation";
          repo="MulleObjCOSFoundation@*";
@@ -87,6 +90,7 @@
          user="MulleFoundation";
       },
       {
+         description="🚪 NSCoding classes like NSArchiver/NSUnarchiver";
          domain="clib";
          name="src/MulleObjCArchiverFoundation";
          repo="MulleObjCArchiverFoundation@*";
@@ -94,6 +98,7 @@
          user="MulleFoundation";
       },
       {
+         description="📆 Calendar class NSCalendar";
          domain="clib";
          name="src/MulleObjCCalendarFoundation";
          repo="MulleObjCCalendarFoundation@*";
