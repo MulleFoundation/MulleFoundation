@@ -1,6 +1,9 @@
 ## 0.32.0
 
 
+
+
+
 * Add short descriptions for MulleObjCArchiverFoundation, MulleObjCBundleFoundation, MulleObjCCalendarFoundation and MulleObjCOSFoundation in the README constituent table
 * Describe MulleFoundationBase in the requirements table
 * Correct the MulleObjCOSFoundation umbrella documentation to show platform layers are selected by conditional guards and the BSD/FreeBSD/Darwin/Linux layers are pulled in transitively
