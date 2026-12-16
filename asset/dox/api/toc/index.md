@@ -557,9 +557,9 @@ facade: it declares `MULLE_OBJC_OS_FOUNDATION_VERSION` and imports
 `MulleObjCWindowsFoundation` (guarded by
 `# if defined( _WIN32) || defined( _WIN32) || defined( _WIN32)`). The
 `MulleObjCBSDFoundation`, `MulleObjCFreeBSDFoundation`, `MulleObjCDarwinFoundation`
-and `MulleObjCLinuxFoundation` layers are pulled in transitively through the
-POSIX layer rather than imported directly. Importing this one header gives the
-full OS API. It has no classes of its own.
+and `MulleObjCLinuxFoundation` layers remain dependencies, but their umbrella
+headers are no longer imported by this header. Importing this one header gives
+the full OS API. It has no classes of its own.
 
 ### 3.6. Platform backends
 
