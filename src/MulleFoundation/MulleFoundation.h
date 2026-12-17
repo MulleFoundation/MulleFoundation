@@ -40,7 +40,7 @@
  *
  *  version:  major, minor, patch
  */
-#define MULLE_FOUNDATION_VERSION  ((0UL << 20) | (32 << 8) | 0)
+#define MULLE_FOUNDATION_VERSION  ((0UL << 20) | (32 << 8) | 1)
 
 
 static inline unsigned int   MulleFoundation_get_version_major( void)

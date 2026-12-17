@@ -140,6 +140,7 @@ src/MulleObjCArchiverFoundation/NSUnarchiver.m
 src/MulleObjCBundleFoundation/MulleBundle+Darwin.m
 src/MulleObjCBundleFoundation/MulleBundle+Linux.m
 src/MulleObjCBundleFoundation/MulleBundle+Posix.m
+src/MulleObjCBundleFoundation/MulleBundle+Windows.m
 src/MulleObjCBundleFoundation/MulleBundle.m
 src/MulleObjCBundleFoundation/MulleObjCBundleFoundation.m
 src/MulleObjCBundleFoundation/MulleZipArchive.c
