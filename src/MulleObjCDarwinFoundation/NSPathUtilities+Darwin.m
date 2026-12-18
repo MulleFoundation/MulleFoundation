@@ -62,7 +62,7 @@ static NSString  *_NSUserRegistryValueForKey( NSString *user, NSString *key)
    if( ! dscl)
       dscl = "/usr/bin/dscl";
 
-   //    sysdscl -raw . -read /Users/nat RealName
+   //    sysdscl -raw . -read /Users/me RealName
 
 //   s      = [NSString stringWithFormat:@"%s -raw . -read /Users/%@ %@", dscl, user, key];
    path      = [@"/Users/" stringByAppendingString:user];
